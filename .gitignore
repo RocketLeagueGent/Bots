@@ -1,0 +1,16 @@
+# Rust build output
+bot-farm-rs/target/
+
+# Node dependencies and logs
+node_modules/
+*.log
+
+# Secrets and credential stores — never commit
+bot-farm/config.json
+bot-farm/passwords.json
+passwords.json
+proxies*.txt
+whitelist.json
+
+# Agent scratch space
+.superpowers/
