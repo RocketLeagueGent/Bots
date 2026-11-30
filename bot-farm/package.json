@@ -1,0 +1,20 @@
+{
+  "name": "bot-farm",
+  "version": "1.0.0",
+  "description": "100 offline-mode bots for your own private Minecraft server, controlled over a local HTTP API",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "smoke": "node smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bedrock-protocol": "^3.61.0",
+    "minecraft-data": "^3.119.0",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "vec3": "^0.1.7"
+  }
+}

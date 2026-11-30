@@ -1,0 +1,15 @@
+# One proxy per line. Copy this file to proxies.txt and set "proxies.enabled": true in config.json
+#
+# Supported formats:
+#   socks5://user:pass@host:port
+#   http://user:pass@host:port
+#   host:port            (defaults to socks5://host:1080)
+#
+# Lines starting with # are ignored.
+#
+# NOTE: only use proxies you own or are allowed to use, and only against
+# servers you own/control. This is a testing tool, not a ban-evasion tool.
+
+socks5://user:pass@127.0.0.1:1080
+socks5://user:pass@127.0.0.1:1081
+http://user:pass@127.0.0.1:8080

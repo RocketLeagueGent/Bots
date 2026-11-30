@@ -1,16 +1,32 @@
 # Rust build output
 bot-farm-rs/target/
 
-# Node dependencies and logs
+# Node dependencies, logs, run output
 node_modules/
 *.log
+*.err
+*.out
+sweep-input*.txt
+bot-farm/*.tmp.txt
 
 # Secrets and credential stores — never commit
 bot-farm/config.json
-bot-farm/passwords.json
-passwords.json
+bot-farm/bedrock.config.json
+bot-farm/donutsmp-bedrock.config.json
+bot-farm/passwords*
+passwords*
+*.bak
+*.bak-*
+bot-farm/*.secret*
+tools/
+bot-farm/accounts_msa.json
+bot-farm/accounts.txt
+bot-farm/msa-cache/
 proxies*.txt
+!bot-farm/proxies.example.txt
+bot-farm/proxies_state.json
 whitelist.json
 
 # Agent scratch space
 .superpowers/
+bot-farm/reset-passwords.js
