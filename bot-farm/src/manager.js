@@ -127,9 +127,11 @@ class Farm {
     for (const bot of this.bots.values()) {
       if ((i++ % bucketCount) !== bucket) continue
       if (!bot.entity) continue
+      const st = bot._farm
+      if (st && st._ticking) continue // previous async tick still running; avoid overlap
+      if (st) st._ticking = true
       ticked++
       behavior.tick(this, bot).catch(err => {
-        const st = bot._farm
         const nowE = Date.now()
         // Rate-limit identical failures: a persistently throwing tick would
         // otherwise emit one line per bot per 200ms slice — a log storm that
@@ -137,7 +139,7 @@ class Farm {
         if (st && nowE - (st._tickErrAt || 0) < 5000) return
         if (st) st._tickErrAt = nowE
         this.log.warn(`[tick] ${st ? st.name : '?'}: ${err.message}`)
-      })
+      }).finally(() => { if (st) st._ticking = false })
     }
 
     // Prune finished/idle goals from the set. Iterate without copying the Set
@@ -226,6 +228,13 @@ class Farm {
   topUp () {
     if (!this.running) return
     if (this.config.reconnect && this.config.reconnect.enabled === false) return
+    // Resource guard: under memory pressure, skip spawning to avoid OOM/crash loops.
+    const mem = process.memoryUsage()
+    const heapLimit = Math.max(256 * 1024 * 1024, (this.config.maxHeapMB || 1536) * 1024 * 1024)
+    if (mem.heapUsed > heapLimit * 0.9) {
+      this.log.warn(`[topup] skipped: heap ${(mem.heapUsed/1048576).toFixed(0)}MB > 90% of ${Math.round(heapLimit/1048576)}MB limit`)
+      return
+    }
     const maxQueued = this.config.reconnect.maxConcurrentJoins ?? 6
     let queued = 0
     for (const name of this.roster) {
@@ -660,6 +669,9 @@ class Farm {
     // 50ms interval burning CPU forever.
     try { clearInterval(this.tickTimer) } catch (_) {}
     this.spawning.clear()
+    this.attempts.clear()
+    this.nextAttemptAt.clear()
+    this.vipThreats.clear()
     for (const [name, bot] of this.bots) {
       try { bot.quit() } catch (_) { this.log.warn(`[quit] ${name} failed`) }
     }

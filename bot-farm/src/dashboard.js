@@ -857,8 +857,11 @@ async function refresh() {
   }
 }
 
-setInterval(refresh, 2000);
-setInterval(loadPlayers, 5000);
+let _poll=null,_pollP=null;
+function startPoll(){ if(_poll) return; _poll=setInterval(refresh,2000); _pollP=setInterval(loadPlayers,5000); }
+function stopPoll(){ if(_poll){clearInterval(_poll);_poll=null;} if(_pollP){clearInterval(_pollP);_pollP=null;} }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopPoll(); else { startPoll(); refresh(); loadPlayers(); } });
+startPoll();
 refresh(); loadPlayers(); wl('list'); loadServer();
 </script>
 </body>

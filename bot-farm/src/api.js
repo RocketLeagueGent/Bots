@@ -50,8 +50,9 @@ function startApi (farm, config) {
       }
 
       if (req.method === 'GET' && url.pathname === '/') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        return res.end(dashboardHtml(config))
+        if (!server._dashHtml) server._dashHtml = dashboardHtml(config)
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        return res.end(server._dashHtml)
       }
 
       if (req.method === 'GET' && url.pathname === '/status') {

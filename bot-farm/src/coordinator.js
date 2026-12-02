@@ -835,11 +835,13 @@ class Coordinator {
   // ---- merged status for the API / dashboard --------------------------------
 
   status () {
+    const now = Date.now()
+    if (this._statusCache && (now - this._statusCacheAt) < 1000) return this._statusCache
     const bots = []
     for (const sh of this.shards.values()) {
       if (sh.status) bots.push(...sh.status.bots)
     }
-    return {
+    const st = {
       server: `${this.config.host}:${this.config.port}`,
       // Aternos and friends publish their real port via DNS SRV and rotate it
       // on every restart, so this often differs from the configured 25565.
@@ -865,6 +867,9 @@ class Coordinator {
       uptimeSec: Math.round((Date.now() - this.startedAt) / 1000),
       bots
     }
+    this._statusCache = st
+    this._statusCacheAt = Date.now()
+    return st
   }
 
   // One glance at the whole engine room: worker health, the worst/average
