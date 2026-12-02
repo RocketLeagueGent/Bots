@@ -138,5 +138,12 @@ testing tool for your private server.
   online-mode or has an IP-limit plugin; fix the server, not the bots.
 * **`§c[bot farm] API unreachable`** in chat — `npm start` isn't running, or
   `apiPort` in `config.json` doesn't match `API` in `BotFarmClient.java`.
-* **Bots stand still but are "attacking"** — the target is beyond their render
+* **Bots stand still but are "attacking"** - the target is beyond their render
   distance; move closer or teleport them (`/bots goto`).
+
+## Low-resource and large-farm tuning
+
+- **Keep it light by default**: lower `botCount`/shards, raise `joinDelayMs`, and keep `statusIntervalMs >= 2000` if you don't need fast dashboard updates.
+- **Memory guard**: `maxHeapMB` (default 1536) is used by the farm to pause top-up spawns at ~90% heap usage. Set lower on small machines.
+- **Connection throttled / too many connections**: the farm now detects throttle kicks and backs off with jitter before retrying (config: `reconnect.throttleDelayMs`, default 20000). This does **not** bypass server protections. For large farms, configure **your own server** (disable/lower connection-throttle only where you control it, whitelist/offline-mode as intended, increase proxy/network capacity) and use legitimate proxies you own if you need per-connection IP separation.
+- **"No limit" / 1k bots**: `botCount` can be set very high, but real capacity is limited by your machine, network, proxies, and the target server's configured limits. On servers you do not own, respect their rules and throttle settings.

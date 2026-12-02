@@ -74,7 +74,7 @@ const statusTimer = setInterval(() => {
   statusTick++
   const withPlayers = statusTick === 1 || statusTick % 3 === 1
   parentPort.postMessage({ type: 'status', workerId, status: farm.status(withPlayers) })
-}, Math.max(500, config.statusIntervalMs || 1000))
+}, Math.max(1000, config.statusIntervalMs || 2000))
 if (statusTimer.unref) statusTimer.unref()
 
 parentPort.on('message', msg => {

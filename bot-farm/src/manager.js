@@ -87,6 +87,7 @@ class Farm {
     this.spawning = new Set()    // names currently connecting
     this.attempts = new Map()    // name -> consecutive failed attempts
     this.nextAttemptAt = new Map() // name -> earliest next retry (ms)
+    this._throttleUntil = new Map() // name -> ms timestamp; server asked us to slow down
     this.spawnedOnce = new Set() // names that have joined at least once
     this.onCapacity = opts.onCapacity || null // fired when the server says "full"
     this.proxyPool = new ProxyPool(config, log)
@@ -276,6 +277,7 @@ class Farm {
     this._botsVersion++
     this.attempts.delete(name)
     this.nextAttemptAt.delete(name)
+    this._throttleUntil.delete(name)
     this.spawnedOnce.delete(name)
     this._botAiAt.delete(name)
   }
@@ -287,7 +289,11 @@ class Farm {
     // failed bot retries every ~10s..80s, never minutes.
     const growth = Math.pow(2, Math.min(attempt, 3))
     const jitter = Math.floor(Math.random() * initialDelayMs * 0.5)
-    const delay = Math.min(initialDelayMs * growth, maxDelayMs) + jitter
+    let delay = Math.min(initialDelayMs * growth, maxDelayMs) + jitter
+    const throttleUntil = this._throttleUntil.get(name) || 0
+    if (throttleUntil > Date.now()) {
+      delay = Math.max(delay, throttleUntil - Date.now() + Math.floor(Math.random() * 1500))
+    }
     // 'end' already fired, so this name is offline and safe to re-queue.
     this.spawning.delete(name)
     this.queueSpawn(name, attempt, delay)
@@ -412,6 +418,7 @@ class Farm {
     bot.once('spawn', () => {
       this.attempts.delete(name) // successful join resets the backoff
       this.nextAttemptAt.delete(name)
+      this._throttleUntil.delete(name)
       this.spawnedOnce.add(name)
       this.log.info(`[join] ${name} joined (via ${bot._farm.proxy})`)
       this.stats.joins++
@@ -531,6 +538,15 @@ class Farm {
       const text = typeof reason === 'string' ? reason : JSON.stringify(reason)
       this.log.warn(`[kick] ${name}: ${text}`)
       this.stats.kicks++
+      // Connection-throttle / rate-limit: server is asking us to slow down, not "full".
+      // Keep retrying with a longer jittered cooldown; never treat as capacity/full.
+      if (/throttl|too many connections|connection.*limit|please wait|rate.?limit|try again later/i.test(text)) {
+        const base = Math.max(5000, this.config.reconnect?.throttleDelayMs ?? 20000)
+        const jitter = Math.floor(Math.random() * base * 0.5)
+        this._throttleUntil.set(name, Date.now() + base + jitter)
+        this.log.info(`[throttle] ${name}: backing off ${Math.round((base + jitter) / 1000)}s`)
+        return
+      }
       // Aternos/Paper refuse extra players with a "server is full" style
       // message. That's the signal to STOP growing the roster.
       if (this.onCapacity && /full|too many players|maximum| slots/i.test(text)) {
@@ -671,6 +687,7 @@ class Farm {
     this.spawning.clear()
     this.attempts.clear()
     this.nextAttemptAt.clear()
+    this._throttleUntil.clear()
     this.vipThreats.clear()
     for (const [name, bot] of this.bots) {
       try { bot.quit() } catch (_) { this.log.warn(`[quit] ${name} failed`) }
