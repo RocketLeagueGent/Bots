@@ -127,7 +127,8 @@ class Coordinator {
   }
 
   shardNames (count) {
-    const workerCount = this.workerCount(Math.min(count, this.config.botCount))
+    const cap = this.maxBots || this.config.botCount
+    const workerCount = this.workerCount(Math.min(count, cap))
     const shards = Array.from({ length: workerCount }, () => [])
     // One namesFor() pass instead of nameAt(i) per index: nameAt(i) regenerates
     // the ENTIRE prefix every call (1+2+…+n generations for n names, plus a
@@ -206,8 +207,14 @@ class Coordinator {
     // Start small, then ramp: hammering Aternos with 100 connections at once
     // is what triggered the IP block. We grow a few at a time and stop when
     // the server starts refusing players.
-    this.targetCount = Math.min(auto.startBots || 8, this.config.botCount)
-    this.maxBots = auto.maxBots || this.config.botCount
+    const rawBotCount = Number(this.config.botCount)
+    const botCount = Number.isFinite(rawBotCount) && rawBotCount > 0 ? rawBotCount : 100
+    const rawMax = Number(auto.maxBots)
+    // Allow large farms (1k+) when explicitly configured, but avoid runaway
+    // defaults from sentinel botCount values. Resource guards still apply.
+    const defaultMax = botCount > 10000 ? 1000 : botCount
+    this.maxBots = Math.max(1, Math.min(Number.isFinite(rawMax) && rawMax > 0 ? rawMax : defaultMax, 10000))
+    this.targetCount = Math.min(auto.startBots || 8, this.maxBots)
     this.reserveSlots = auto.reserveSlots ?? 2
     this.growthPaused = false
     this.pauseReason = null
@@ -849,7 +856,7 @@ class Coordinator {
       // Lean projection (see leanOrder): /status consumers only read
       // mode/target; the full build plan must not ride every response.
       order: leanOrder(this.globalOrder),
-      wanted: this.targetCount ?? this.config.botCount,
+      wanted: this.targetCount ?? this.maxBots ?? this.config.botCount,
       maxBots: this.maxBots ?? this.config.botCount,
       growthPaused: Boolean(this.growthPaused),
       // Why growth stopped ("server is full" vs AuthMe's registration quota),
@@ -900,7 +907,7 @@ class Coordinator {
       workersWanted: this.workersWanted,
       shardCrashes: [...this.shardCrashes.values()].reduce((a, b) => a + b, 0),
       online,
-      wanted: this.targetCount ?? this.config.botCount,
+      wanted: this.targetCount ?? this.maxBots ?? this.config.botCount,
       tickAvgMs: Math.round((withPerf ? tickSum / withPerf : 0) * 100) / 100,
       tickWorstMs: Math.round(tickWorst * 100) / 100,
       joins,
