@@ -1,20 +1,21 @@
-{
-  "name": "bot-farm",
-  "version": "1.0.0",
-  "description": "100 offline-mode bots for your own private Minecraft server, controlled over a local HTTP API",
-  "main": "src/index.js",
-  "scripts": {
-    "start": "node src/index.js",
-    "smoke": "node smoke.js"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dependencies": {
-    "bedrock-protocol": "^3.61.0",
-    "minecraft-data": "^3.119.0",
-    "mineflayer": "^4.39.0",
-    "mineflayer-pathfinder": "^2.4.5",
-    "vec3": "^0.1.7"
-  }
+﻿{
+    "name":  "bot-farm",
+    "version":  "1.0.0",
+    "description":  "100 offline-mode bots for your own private Minecraft server, controlled over a local HTTP API",
+    "main":  "src/index.js",
+    "scripts":  {
+                    "start":  "node src/index.js",
+                    "smoke":  "node smoke.js",
+                    "check":  "node --check src/index.js \u0026\u0026 node --check src/manager.js \u0026\u0026 node --check src/coordinator.js \u0026\u0026 node --check src/worker.js \u0026\u0026 node --check src/api.js \u0026\u0026 node --check src/behavior.js \u0026\u0026 node smoke.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=18"
+                },
+    "dependencies":  {
+                         "bedrock-protocol":  "^3.61.0",
+                         "minecraft-data":  "^3.119.0",
+                         "mineflayer":  "^4.39.0",
+                         "mineflayer-pathfinder":  "^2.4.5",
+                         "vec3":  "^0.1.7"
+                     }
 }
