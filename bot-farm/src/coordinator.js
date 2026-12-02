@@ -212,8 +212,11 @@ class Coordinator {
     const rawMax = Number(auto.maxBots)
     // Allow large farms (1k+) when explicitly configured, but avoid runaway
     // defaults from sentinel botCount values. Resource guards still apply.
+    // Power users on their own hardware can raise BOTFARM_MAX_BOTS_HARD_CAP.
+    const hardMaxEnv = Number(process.env.BOTFARM_MAX_BOTS_HARD_CAP)
+    const hardMax = Number.isFinite(hardMaxEnv) && hardMaxEnv >= 1 ? Math.floor(hardMaxEnv) : 10000
     const defaultMax = botCount > 10000 ? 1000 : botCount
-    this.maxBots = Math.max(1, Math.min(Number.isFinite(rawMax) && rawMax > 0 ? rawMax : defaultMax, 10000))
+    this.maxBots = Math.max(1, Math.min(Number.isFinite(rawMax) && rawMax > 0 ? rawMax : defaultMax, hardMax))
     this.targetCount = Math.min(auto.startBots || 8, this.maxBots)
     this.reserveSlots = auto.reserveSlots ?? 2
     this.growthPaused = false
